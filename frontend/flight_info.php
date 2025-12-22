@@ -3,12 +3,12 @@ session_start();
 
 // Initialize variables with demo data
 $flight_id = isset($_GET['id']) ? intval($_GET['id']) : 1;
-$db_error = true; // Temporarily disabled database connection
+$db_error = true;
 $isLoggedIn = isset($_SESSION['user_id']);
 $isPassenger = $isLoggedIn && isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'passenger';
 $already_booked = false;
 
-// Demo flight data (replace with database query once db.php is fixed)
+// Demo flight data
 $flight = [
     'id' => $flight_id,
     'name' => 'Flight to Paradise',
@@ -37,9 +37,6 @@ $segments = [
 
 $available_seats = $flight['max_passengers'] - $flight['booked_seats'];
 
-// Database connection temporarily disabled
-// Uncomment and fix backend/config/db.php to enable database features
-/*
 try {
     require_once __DIR__ . '/../backend/config/db.php';
     $database = new Database();
@@ -47,8 +44,6 @@ try {
 
     if ($db) {
         $db_error = false;
-        
-        // Get flight ID from URL
         $flight_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
         if ($flight_id === 0) {
@@ -70,32 +65,28 @@ try {
         $stmt->execute([$flight_id]);
         $flight = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$flight) {
-            header('Location: index.php');
-            exit;
+        if ($flight) {
+            // Fetch all flight segments
+            $segments_query = "SELECT * FROM flight_segments WHERE flight_id = ? ORDER BY sequence_number ASC";
+            $stmt = $db->prepare($segments_query);
+            $stmt->execute([$flight_id]);
+            $segments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Check if user already booked this flight
+            $already_booked = false;
+            if (isset($_SESSION['user_id']) && isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'passenger') {
+                $booking_check = "SELECT id FROM bookings WHERE passenger_id = ? AND flight_id = ?";
+                $stmt = $db->prepare($booking_check);
+                $stmt->execute([$_SESSION['user_id'], $flight_id]);
+                $already_booked = $stmt->fetch() ? true : false;
+            }
+
+            $available_seats = $flight['max_passengers'] - $flight['booked_seats'];
         }
-
-        // Fetch all flight segments
-        $segments_query = "SELECT * FROM flight_segments WHERE flight_id = ? ORDER BY sequence_number ASC";
-        $stmt = $db->prepare($segments_query);
-        $stmt->execute([$flight_id]);
-        $segments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        // Check if user already booked this flight
-        $already_booked = false;
-        if (isset($_SESSION['user_id']) && isset($_SESSION['user_type']) && $_SESSION['user_type'] === 'passenger') {
-            $booking_check = "SELECT id FROM bookings WHERE passenger_id = ? AND flight_id = ?";
-            $stmt = $db->prepare($booking_check);
-            $stmt->execute([$_SESSION['user_id'], $flight_id]);
-            $already_booked = $stmt->fetch() ? true : false;
-        }
-
-        $available_seats = $flight['max_passengers'] - $flight['booked_seats'];
     }
 } catch (Exception $e) {
     $db_error = true;
 }
-*/
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -119,7 +110,7 @@ try {
 
         /* Header */
         .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 1rem 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -144,9 +135,12 @@ try {
             color: white;
         }
 
-        .logo::before {
-            content: "✈";
-            font-size: 2rem;
+        .company-logo {
+            height: 40px;
+            width: 40px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #fff;
         }
 
         .nav-links {
@@ -211,7 +205,7 @@ try {
         }
 
         .flight-code-badge {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 8px 20px;
             border-radius: 25px;
@@ -259,7 +253,7 @@ try {
             align-items: center;
             justify-content: space-between;
             padding: 30px;
-            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            background: rgba(0, 108, 228, 0.1);
             border-radius: 15px;
             margin-bottom: 30px;
         }
@@ -297,7 +291,7 @@ try {
 
         .plane-icon {
             font-size: 3rem;
-            color: #667eea;
+            color: #006ce4;
             transform: rotate(90deg);
         }
 
@@ -337,7 +331,7 @@ try {
         }
 
         .price-value {
-            color: #667eea;
+            color: #006ce4;
             font-size: 2rem;
         }
 
@@ -376,10 +370,10 @@ try {
             top: 0;
             width: 15px;
             height: 15px;
-            background: #667eea;
+            background: #006ce4;
             border-radius: 50%;
             border: 3px solid white;
-            box-shadow: 0 0 0 2px #667eea;
+            box-shadow: 0 0 0 2px #006ce4;
         }
 
         .segment:not(:last-child)::after {
@@ -412,7 +406,7 @@ try {
         }
 
         .segment-arrow {
-            color: #667eea;
+            color: #006ce4;
             font-size: 1.5rem;
         }
 
@@ -499,7 +493,7 @@ try {
         .price-display {
             text-align: center;
             padding: 30px;
-            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            background: rgba(0, 108, 228, 0.1);
             border-radius: 10px;
             margin-bottom: 25px;
         }
@@ -511,7 +505,7 @@ try {
         }
 
         .price-amount {
-            color: #667eea;
+            color: #006ce4;
             font-size: 3rem;
             font-weight: bold;
         }
@@ -519,7 +513,7 @@ try {
         .btn-book {
             width: 100%;
             padding: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             border: none;
             border-radius: 10px;
@@ -534,7 +528,7 @@ try {
 
         .btn-book:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 5px 20px rgba(0, 108, 228, 0.4);
         }
 
         .btn-book:disabled {
@@ -624,7 +618,10 @@ try {
     <!-- Header -->
     <header class="header">
         <nav class="nav-container">
-            <a href="index.php" class="logo">SkyBooker</a>
+            <a href="index.php" class="logo">
+                <img src="uploads/logo.jpeg" alt="Logo" class="company-logo">
+                Travelio
+            </a>
             <div class="nav-links">
                 <a href="index.php" class="btn-back">← Back to Home</a>
             </div>

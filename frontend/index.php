@@ -6,18 +6,14 @@ $featured_flights = [];
 $isLoggedIn = isset($_SESSION['user_id']);
 $userName = $isLoggedIn ? $_SESSION['name'] : '';
 $userType = $isLoggedIn ? $_SESSION['user_type'] : '';
-$db_error = true; // Temporarily disabled database connection
+$db_error = false;
 
-// Database connection temporarily disabled
-// Uncomment and fix backend/config/db.php to enable database features
-/*
 try {
     require_once __DIR__ . '/../backend/config/db.php';
     $database = new Database();
     $db = $database->connect();
 
     if ($db) {
-        $db_error = false;
         // Fetch featured flights
         $query = "SELECT f.*, u.name as company_name, 
                   fs_first.city_from as origin, fs_last.city_to as destination,
@@ -41,7 +37,6 @@ try {
 } catch (Exception $e) {
     $db_error = true;
 }
-*/
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,7 +60,7 @@ try {
 
         /* Header */
         .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 1rem 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -88,9 +83,12 @@ try {
             gap: 10px;
         }
 
-        .logo::before {
-            content: "✈";
-            font-size: 2rem;
+        .company-logo {
+            height: 40px;
+            width: 40px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #fff;
         }
 
         .nav-links {
@@ -123,7 +121,7 @@ try {
 
         .btn-primary {
             background: white;
-            color: #667eea;
+            color: #006ce4;
         }
 
         .btn-primary:hover {
@@ -139,12 +137,12 @@ try {
 
         .btn-outline:hover {
             background: white;
-            color: #667eea;
+            color: #006ce4;
         }
 
         /* Hero Section */
         .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 80px 20px;
             text-align: center;
@@ -192,7 +190,7 @@ try {
         }
 
         .form-group label {
-            color: #667eea;
+            color: #006ce4;
             font-weight: 600;
             margin-bottom: 8px;
             font-size: 0.9rem;
@@ -210,11 +208,11 @@ try {
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
-            border-color: #667eea;
+            border-color: #006ce4;
         }
 
         .btn-search {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 12px 30px;
             border: none;
@@ -227,7 +225,7 @@ try {
 
         .btn-search:hover {
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 5px 15px rgba(0, 108, 228, 0.4);
         }
 
         /* Container */
@@ -276,7 +274,7 @@ try {
         }
 
         .flight-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 20px;
         }
@@ -325,7 +323,7 @@ try {
         .route-arrow {
             flex: 0 0 60px;
             text-align: center;
-            color: #667eea;
+            color: #006ce4;
             font-size: 2rem;
         }
 
@@ -352,7 +350,7 @@ try {
         }
 
         .price {
-            color: #667eea;
+            color: #006ce4;
         }
 
         .seats {
@@ -366,7 +364,7 @@ try {
         }
 
         .btn-view {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #006ce4;
             color: white;
             padding: 10px 25px;
             border-radius: 25px;
@@ -449,7 +447,10 @@ try {
     <!-- Header -->
     <header class="header">
         <nav class="nav-container">
-            <div class="logo">SkyBooker</div>
+            <div class="logo">
+                <img src="uploads/logo.jpeg" alt="Logo" class="company-logo">
+                Travelio
+            </div>
             <div class="nav-links">
                 <?php if ($isLoggedIn): ?>
                     <?php if ($userType === 'passenger'): ?>

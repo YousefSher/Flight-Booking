@@ -1,0 +1,90 @@
+CREATE DATABASE flight_booking_db;
+USE flight_booking_db;
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_type ENUM('company','passenger') NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    telephone VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE accounts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    balance DECIMAL(12,2) DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+CREATE TABLE account_transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES accounts(id)
+);
+CREATE TABLE files (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    type ENUM('photo','passport','logo') NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+CREATE TABLE companies (
+    user_id INT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    bio TEXT,
+    address VARCHAR(255),
+    location POINT,
+    logo_file_id INT,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (logo_file_id) REFERENCES files(id)
+);
+CREATE TABLE passengers (
+    user_id INT PRIMARY KEY,
+    photo_file_id INT,
+    passport_file_id INT,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (photo_file_id) REFERENCES files(id),
+    FOREIGN KEY (passport_file_id) REFERENCES files(id)
+);
+CREATE TABLE flights (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    company_id INT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    flight_code VARCHAR(50) NOT NULL,
+    fee_per_passenger DECIMAL(12,2) NOT NULL,
+    max_passengers INT NOT NULL,
+    is_completed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(user_id)
+);
+CREATE TABLE flight_segments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    flight_id INT NOT NULL,
+    city_from VARCHAR(100) NOT NULL,
+    city_to VARCHAR(100) NOT NULL,
+    start_datetime DATETIME NOT NULL,
+    end_datetime DATETIME NOT NULL,
+    sequence_number INT NOT NULL,
+    FOREIGN KEY (flight_id) REFERENCES flights(id)
+);
+CREATE TABLE bookings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    passenger_id INT NOT NULL,
+    flight_id INT NOT NULL,
+    status ENUM('pending','registered','completed') NOT NULL,
+    booked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (passenger_id) REFERENCES passengers(user_id),
+    FOREIGN KEY (flight_id) REFERENCES flights(id),
+    UNIQUE (passenger_id, flight_id)
+);
+CREATE TABLE messages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    from_id INT NOT NULL,
+    to_id INT NOT NULL,
+    content VARCHAR(200) NOT NULL,
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (from_id) REFERENCES users(id),
+    FOREIGN KEY (to_id) REFERENCES users(id),
+    CHECK (from_id <> to_id)
+);

@@ -611,7 +611,31 @@ try {
             .info-grid {
                 grid-template-columns: 1fr;
             }
+
         }
+
+        .btn-message {
+                width: 100%;
+                padding: 12px;
+                background: white;
+                color: #006ce4;
+                border: 2px solid #006ce4;
+                border-radius: 10px;
+                font-size: 1.1rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s;
+                text-decoration: none;
+                display: block;
+                text-align: center;
+                margin-top: 15px;
+            }
+
+            .btn-message:hover {
+                background: #f0f7ff;
+                border-color: #0056b3;
+                color: #0056b3;
+            }
     </style>
 </head>
 <body>
@@ -820,6 +844,14 @@ try {
                         <input type="hidden" name="flight_id" value="<?php echo $flight_id; ?>">
                         <button type="submit" class="btn-book">Confirm Booking</button>
                     </form>
+
+                    <button id="start-chat-btn" 
+                            class="btn-message" 
+                            data-company-id="<?php echo $flight['company_id']; ?>" 
+                            data-flight-name="<?php echo htmlspecialchars($flight['name']); ?>">
+                            Message Company
+                    </button>
+
                     <div class="booking-info">
                         ℹ️ Your booking will be confirmed instantly and you'll receive all flight details
                     </div>
@@ -827,5 +859,39 @@ try {
             </div>
         </div>
     </div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    $('#start-chat-btn').on('click', function() {
+        const companyId = $(this).data('company-id');
+        const flightName = $(this).data('flight-name');
+        
+        const initialMsg = "Hello, I have a question regarding the flight: " + flightName;
+
+        $.ajax({
+            url: '../backend/messages/send_message.php',
+            type: 'POST',
+            data: {
+                to_id: companyId,
+                content: initialMsg
+            },
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    window.location.href = "messages.php";
+                } else {
+                    alert("Error starting chat: " + response.message);
+                    btn.prop('disabled', false).html('Message Company');
+                }
+            },
+            error: function() {
+                alert("Connection error. Could not reach the messaging server.");
+                btn.prop('disabled', false).html('Message Company');
+            }
+        });
+    });
+});
+</script>
 </body>
 </html>

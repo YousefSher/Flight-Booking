@@ -1,5 +1,10 @@
 <?php
-//authorization
+session_start();
+
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -80,12 +85,11 @@
 
         <div class="chat-area" id="chat-window">
             <div class="chat-header">
-                <span id="active-contact-name">John Doe (Passenger)</span>
+                
             </div>
             
             <div class="messages-display" id="messages-display">
-                <div class="message-bubble message-received">Hello, I have a question about flight #301.</div>
-                <div class="message-bubble message-sent">Sure, how can we help you today?</div>
+                
             </div>
 
             <div class="chat-input-area">
@@ -100,25 +104,89 @@
 $(document).ready(function() {
     let currentReceiverId = null;
 
-    
+    function loadContacts() {
+        $.ajax({
+            url: '../backend/messages/fetch_contacts.php',
+            type: 'GET',
+            dataType: 'json',
+            success: function(contacts) {
+                let listHtml = '';
+                $.each(contacts, function(i, user) {
+                    listHtml += `
+                        <div class="contact-item" data-user-id="${user.id}">
+                            <span class="contact-name">${user.name}</span>
+                        </div>`;
+                });
+                $('#contact-list').html(listHtml);
+            }
+        });
+    }
+
+    function loadChat(partnerId) {
+        $.ajax({
+            url: '../backend/messages/fetch_chat_history.php',
+            type: 'GET',
+            data: { partner_id: partnerId },
+            dataType: 'json',
+            success: function(messages) {
+                let chatHtml = '';
+                $.each(messages, function(i, msg) {
+                    const sideClass = msg.sent_by_me ? 'message-sent' : 'message-received';
+                    chatHtml += `<div class="message-bubble ${sideClass}">${msg.content}</div>`;
+                });
+                $('#messages-display').html(chatHtml);
+                
+                const display = $('#messages-display');
+                display.scrollTop(display[0].scrollHeight);
+            }
+        });
+    }
+
+    loadContacts();
 
     $('#send-btn').on('click', function() {
-        const content = $('#message-input').val();
-        if (content.trim() === "") return;
-
-        $('#messages-display').append(`<div class="message-bubble message-sent">${content}</div>`);
-        $('#message-input').val("");
+        const content = $('#message-input').val().trim();
         
-        const display = $('#messages-display');
-        display.scrollTop(display[0].scrollHeight);
+        if (content === "" || !currentReceiverId) {
+            alert("Select a contact and type a message");
+            return;
+        }
 
+        if (content.length > 200) {
+            alert("Message too long! Max 200 characters");
+            return;
+        }
+
+        $.ajax({
+            url: '../backend/messages/send_message.php',
+            type: 'POST',
+            data: {
+                to_id: currentReceiverId,
+                content: content
+            },
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    $('#messages-display').append(`<div class="message-bubble message-sent">${content}</div>`);
+                    $('#message-input').val("");
+                    
+                    const display = $('#messages-display');
+                    display.scrollTop(display[0].scrollHeight);
+                } else {
+                    alert("Error: " + response.message);
+                }
+            }
+        });
     });
 
-    $('.contact-item').on('click', function() {
+    $(document).on('click', '.contact-item', function() {
         $('.contact-item').removeClass('active');
         $(this).addClass('active');
+        
         currentReceiverId = $(this).data('user-id');
         $('#active-contact-name').text($(this).find('.contact-name').text());
+        
+        loadChat(currentReceiverId);
     });
 });
 </script>

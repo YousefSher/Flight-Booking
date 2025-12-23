@@ -1,0 +1,303 @@
+<?php
+session_start();
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['user_type']) || $_SESSION['user_type'] !== 'passenger') {
+    header("Location: login.php");
+    exit;
+}
+
+$user_id = (int)$_SESSION['user_id'];
+
+$user = [
+    'name' => $_SESSION['name'] ?? '',
+    'email' => $_SESSION['email'] ?? '',
+    'telephone' => '',
+    'photo_url' => '',
+    'passport_url' => ''
+];
+
+$bookings = [];
+$db_error = false;
+
+$success = isset($_GET['success']) ? $_GET['success'] : '';
+$error   = isset($_GET['error']) ? $_GET['error'] : '';
+
+try {
+    require_once __DIR__ . '/../backend/config/db.php';
+    $database = new Database();
+    $db = $database->connect();
+
+    if ($db) {
+        // profile
+        $q = "SELECT u.name, u.email, u.telephone, p.photo_url, p.passport_url
+              FROM users u
+              LEFT JOIN passengers p ON p.user_id = u.id
+              WHERE u.id = ?";
+        $stmt = $db->prepare($q);
+        $stmt->execute([$user_id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($row) {
+            $user['name'] = $row['name'] ?? $user['name'];
+            $user['email'] = $row['email'] ?? $user['email'];
+            $user['telephone'] = $row['telephone'] ?? '';
+            $user['photo_url'] = $row['photo_url'] ?? '';
+            $user['passport_url'] = $row['passport_url'] ?? '';
+        }
+
+        // bookings list
+        $bq = "SELECT b.id as booking_id, b.status, b.booked_at,
+                      f.id as flight_id, f.flight_code, f.name as flight_name,
+                      fs_first.city_from as origin,
+                      fs_last.city_to as destination
+               FROM bookings b
+               JOIN flights f ON f.id = b.flight_id
+               LEFT JOIN flight_segments fs_first ON f.id = fs_first.flight_id AND fs_first.sequence_number = 1
+               LEFT JOIN flight_segments fs_last ON f.id = fs_last.flight_id AND fs_last.sequence_number = (
+                    SELECT MAX(sequence_number) FROM flight_segments WHERE flight_id = f.id
+               )
+               WHERE b.passenger_id = ?
+               ORDER BY b.booked_at DESC";
+        $stmt = $db->prepare($bq);
+        $stmt->execute([$user_id]);
+        $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } else {
+        $db_error = true;
+    }
+} catch (Exception $e) {
+    $db_error = true;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger Profile | Travelio</title>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f8fafc; color: #1e293b; line-height: 1.5; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+        .main-header { background: #006ce4; color: white; padding: 12px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .main-header .container { display: flex; justify-content: space-between; align-items: center; }
+        .logo-area { display: flex; align-items: center; gap: 12px; }
+        .company-logo { height: 40px; width: 40px; border-radius: 6px; object-fit: cover; background: #fff; }
+        .brand-name { font-weight: 700; font-size: 1.3rem; letter-spacing: -0.5px; }
+
+        .nav-links ul { list-style: none; display: flex; gap: 20px; align-items: center; }
+        .nav-links a { color: rgba(255,255,255,0.9); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+        .nav-links a:hover { color: #fff; text-decoration: underline; }
+
+        .page-header { padding: 40px 0 20px 0; }
+        .page-header h1 { font-size: 1.8rem; color: #0f172a; margin-bottom: 5px; }
+        .page-header p { color: #64748b; font-size: 1rem; }
+
+        .alert { padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; }
+        .alert-success { background: #dcfce7; color: #166534; }
+        .alert-error { background: #fee2e2; color: #991b1b; }
+        .alert-warn { background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+        @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+        .content-card { background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card-header { padding: 20px 22px; border-bottom: 1px solid #f1f5f9; }
+        .card-header h2 { font-size: 1.15rem; font-weight: 700; }
+        .card-body { padding: 22px; }
+
+        .profile-top { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+        .avatar { width: 70px; height: 70px; border-radius: 50%; background: #eff6ff; border: 2px solid #cfe3ff; overflow: hidden; display:flex; align-items:center; justify-content:center; color:#006ce4; font-weight:800; font-size:1.5rem; }
+        .avatar img { width:100%; height:100%; object-fit:cover; }
+        .meta .name { font-weight:800; font-size:1.05rem; }
+        .meta .email { color:#64748b; font-size:0.9rem; }
+
+        .form-group { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+        label { font-weight:700; font-size:0.9rem; color:#334155; }
+        input { padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; font-size: 0.95rem; }
+        input:focus { border-color: #006ce4; box-shadow: 0 0 0 3px rgba(0,108,228,0.12); }
+        input[readonly] { background:#f8fafc; color:#64748b; }
+
+        .btn-save { width:100%; background:#006ce4; color:#fff; border:none; padding:12px 16px; border-radius:10px; font-weight:800; cursor:pointer; margin-top:14px; }
+        .btn-save:hover { background:#0056b3; }
+
+        .pill { background:#f1f5f9; border:1px solid #e2e8f0; padding:10px 12px; border-radius:10px; font-size:0.9rem; margin-top:12px; }
+        .pill a { color:#006ce4; font-weight:800; text-decoration:none; }
+        .pill a:hover { text-decoration:underline; }
+
+        .table-container { width:100%; overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; }
+        th { background:#f8fafc; text-align:left; padding:14px; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; border-bottom:2px solid #f1f5f9; }
+        td { padding:14px; border-bottom:1px solid #f1f5f9; font-size:0.95rem; vertical-align:middle; }
+        tr.clickable { cursor:pointer; }
+        tr.clickable:hover { background:#f1f5f9; }
+
+        .badge { padding:4px 12px; border-radius:50px; font-size:0.75rem; font-weight:800; display:inline-block; }
+        .b-pending { background:#fef3c7; color:#92400e; }
+        .b-registered { background:#dbeafe; color:#1d4ed8; }
+        .b-completed { background:#dcfce7; color:#166534; }
+    </style>
+</head>
+<body>
+
+<div class="main-header">
+    <div class="container">
+        <div class="logo-area">
+            <img src="uploads/logo.jpeg" alt="Logo" class="company-logo">
+            <span class="brand-name">Travelio</span>
+        </div>
+        <div class="nav-links">
+            <ul>
+                <li><a href="index.php">Home</a></li>
+                <li><a href="search.php">Search Flights</a></li>
+                <li><a href="messages.php">Messages</a></li>
+                <li><a href="../backend/auth/logout.php">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="page-header">
+        <h1>Passenger Profile</h1>
+        <p>Update your info and view your bookings.</p>
+    </div>
+
+    <?php if (!empty($success)): ?>
+        <div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div>
+    <?php endif; ?>
+    <?php if (!empty($error)): ?>
+        <div class="alert alert-error"><?php echo htmlspecialchars($error); ?></div>
+    <?php endif; ?>
+    <?php if ($db_error): ?>
+        <div class="alert alert-warn">
+            <strong>⚠️ Database Connection Error</strong><br>
+            <small>Some info may not be loaded.</small>
+        </div>
+    <?php endif; ?>
+
+    <div class="grid">
+        <div class="content-card">
+            <div class="card-header">
+                <h2>My Details</h2>
+            </div>
+            <div class="card-body">
+                <div class="profile-top">
+                    <div class="avatar">
+                        <?php if (!empty($user['photo_url'])): ?>
+                            <img src="<?php echo htmlspecialchars($user['photo_url']); ?>" alt="Photo">
+                        <?php else: ?>
+                            <?php echo strtoupper(substr($user['name'], 0, 1)); ?>
+                        <?php endif; ?>
+                    </div>
+                    <div class="meta">
+                        <div class="name"><?php echo htmlspecialchars($user['name']); ?></div>
+                        <div class="email"><?php echo htmlspecialchars($user['email']); ?></div>
+                    </div>
+                </div>
+
+                <form action="../backend/profile/passenger.php" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="name" value="<?php echo htmlspecialchars($user['name']); ?>" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" value="<?php echo htmlspecialchars($user['email']); ?>" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Telephone</label>
+                        <input type="text" name="telephone" value="<?php echo htmlspecialchars($user['telephone']); ?>" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Update Photo (jpg/png)</label>
+                        <input type="file" name="photo" accept=".jpg,.jpeg,.png">
+                    </div>
+
+                    <div class="pill">
+                        Current Photo:
+                        <?php if (!empty($user['photo_url'])): ?>
+                            <a href="<?php echo htmlspecialchars($user['photo_url']); ?>" target="_blank">View</a>
+                        <?php else: ?>
+                            <strong>None</strong>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Update Passport (pdf/jpg/png)</label>
+                        <input type="file" name="passport" accept=".pdf,.jpg,.jpeg,.png">
+                    </div>
+
+                    <div class="pill">
+                        Passport File:
+                        <?php if (!empty($user['passport_url'])): ?>
+                            <a href="<?php echo htmlspecialchars($user['passport_url']); ?>" target="_blank">View</a>
+                        <?php else: ?>
+                            <strong>None</strong>
+                        <?php endif; ?>
+                    </div>
+
+                    <button type="submit" class="btn-save">Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="card-header">
+                <h2>My Bookings</h2>
+            </div>
+            <div class="card-body">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Flight</th>
+                            <th>Route</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php if (count($bookings) === 0): ?>
+                            <tr><td colspan="4" style="text-align:center; color:#64748b;">No bookings yet.</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($bookings as $b): ?>
+                                <?php
+                                $status = isset($b['status']) ? $b['status'] : 'pending';
+                                $badge = 'b-pending';
+                                if ($status === 'registered') $badge = 'b-registered';
+                                if ($status === 'completed') $badge = 'b-completed';
+
+                                $route = trim(($b['origin'] ?? '') . " → " . ($b['destination'] ?? ''));
+                                $date = isset($b['booked_at']) ? date('M d, Y', strtotime($b['booked_at'])) : '';
+                                ?>
+                                <tr class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'">
+                                    <td>
+                                        <strong><?php echo htmlspecialchars($b['flight_code'] ?? ''); ?></strong><br>
+                                        <small style="color:#64748b;"><?php echo htmlspecialchars($b['flight_name'] ?? ''); ?></small>
+                                    </td>
+                                    <td><?php echo htmlspecialchars($route); ?></td>
+                                    <td><span class="badge <?php echo $badge; ?>"><?php echo htmlspecialchars(ucfirst($status)); ?></span></td>
+                                    <td><?php echo htmlspecialchars($date); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top:10px; color:#64748b; font-size:0.9rem;">
+                    Tip: click on any booking to open flight details.
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

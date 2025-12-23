@@ -1,0 +1,278 @@
+html, body{
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+#search-container{
+    width: 100%;
+    height: 100%;
+    background-color: #f1f5f8;
+}
+#bg-image{
+    position: relative;
+    height: 500px;
+    background-image: url("https://traveltipzone.com/wp-content/uploads/traveltipzone.com-the-10-best-places-to-visit-in-andalusia-img-2140.jpg");
+    background-size: cover;
+    background-position: center -40px;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+#frame{
+    position: absolute;
+    inset: 0;
+    background-color: #0f2454a9;
+    display: flex;
+    align-items: center;
+    padding: 5%;
+}
+.navbar{
+    z-index: 99;
+    position: absolute;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    width: 100%;
+    font-family: Arial, Helvetica, sans-serif;
+}
+.nav-left{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.nav-left img{
+    width: 100px;
+}
+.nav-left small{
+    font-size: 12px;
+    font-family:Arial, Helvetica, sans-serif;
+    font-weight:bold;
+    color: white;
+}
+.nav-links{
+    list-style: none;
+    display: flex;
+    gap: 30px;
+}
+.nav-links a{
+    text-decoration: none;
+    color: white;
+    font-size: 15px;
+    position: relative;
+}
+.nav-links a::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    width: 0;
+    height: 2px;
+    background: white;
+    transition: width 0.3s ease;
+}
+.nav-links a:hover::after{
+    width: 100%;
+}
+.navbar.scrolled{
+    position: fixed;
+    top: 0;
+    background: rgba(255, 255, 255, 0.863);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: 1s;
+}
+
+.navbar.scrolled a{
+    color: #1B7BDD;
+}
+.navbar.scrolled .nav-left small{
+    color: #1B7BDD;
+}
+
+.navbar.scrolled a::after{
+    background: #055ca8;
+}
+#bg-image-text p{
+    font-family: sans-serif;
+    color: white;
+    font-weight: lighter;
+}
+#bg-image-text h1{
+    font-family: sans-serif;
+    color: #2095ae;
+    font-weight: bolder;
+    font-size: 50px;
+}
+#search-bar{
+    background-color: #0a6bcd;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    padding: 30px 2%;
+    gap: 15px;
+}
+#search-bar label{
+    color: rgba(255, 255, 255, 0.8);
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+#search-bar input,#search-bar select{
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    width: 200px;
+    height: 50px;
+    padding: 0 10px;
+}
+
+#search-bar button{
+    background-color: #ffc107;
+    color: #000;
+    font-weight: bold;
+    border-radius: 6px;
+    border: none;
+    width: 200px;
+    height: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#search-bar button:hover{
+    background-color: #e9b108;
+    color: white;
+    transform: scale(99%);
+}
+/*--------------------------------------------*/
+.flight-card{
+    background: white;
+    display: flex;
+    border-radius: 12px;
+    padding: 20px;
+    justify-content: space-between;
+    align-items: center;
+    font-family:Arial, Helvetica, sans-serif;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.18);
+    max-width: 60%;
+    margin: 20px auto;
+    border: 1px solid #93939337;
+}
+.flight-row{
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+.badge{
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+}
+.departure-badge{
+    background: #c5e2ff;
+    color: #0a6bcd;
+}
+.airline-info{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 180px;
+}
+.airline-info img{
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+.airline-name{
+    font-weight: bold;
+    color: #333;
+    display: block;
+}
+.class-type{
+    font-size: 12px;
+    color: #888;
+}
+.flight-timeline{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+.time {
+    font-size: 18px;
+    color: #222;
+}
+.airport-code { font-size: 12px; color: #888; display: block; }
+
+.route-line {
+    width: 120px;
+    height: 2px;
+    background: #ddd;
+    position: relative;
+    margin: 0 10px;
+}
+.route-line::before, .route-line::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    background: #ddd;
+    border-radius: 50%;
+}
+.route-line::before { left: -5px; }
+.route-line::after { right: -5px; }
+.duration-info { font-size: 13px; color: #444; width: 80px; }
+.price-section {
+    flex: 1;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    border-left: 1px solid #eee;
+    padding-left: 20px;
+}
+
+.tag {
+    background: #fff0ec;
+    color: #ff5722;
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+.complete {
+    background-color: #fff0ec !important;
+    color: #ff5722 !important;
+}
+.not-complete {
+    background-color: #a5f896 !important;
+    color: #00a708 !important;
+}
+.price { font-size: 28px; font-weight: 800; color: #0f2454; }
+.refundable { font-size: 12px; color: #aaa; margin-bottom: 10px; }
+.select-btn {
+    background-color: #0a6bcd;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.3s;
+}
+.select-btn:hover {
+    background-color: #0856a4;
+}

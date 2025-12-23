@@ -55,6 +55,7 @@ CREATE TABLE flights (
     fee_per_passenger DECIMAL(12,2) NOT NULL,
     max_passengers INT NOT NULL,
     is_completed BOOLEAN DEFAULT FALSE,
+    is_cancelled BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (company_id) REFERENCES companies(user_id)
 );
@@ -72,7 +73,7 @@ CREATE TABLE bookings (
     id INT AUTO_INCREMENT PRIMARY KEY,
     passenger_id INT NOT NULL,
     flight_id INT NOT NULL,
-    status ENUM('pending','registered','completed') NOT NULL,
+    status ENUM('pending','registered','completed','cancelled') NOT NULL,
     booked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (passenger_id) REFERENCES passengers(user_id),
     FOREIGN KEY (flight_id) REFERENCES flights(id),

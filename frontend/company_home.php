@@ -132,7 +132,7 @@ $(document).ready(function() {
 
     $(document).on('click', '.clickable-row', function() {
         const id = $(this).data('id');
-        window.location.href = `flight_details.php?id=${id}`;
+        window.location.href = `flight_info.php?id=${id}`;
     });
 });
 </script>

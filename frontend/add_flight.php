@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../backend/middleware/auth_check.php';
-//checkCompanyAuth();
+checkCompanyAuth();
 
 session_start();
 

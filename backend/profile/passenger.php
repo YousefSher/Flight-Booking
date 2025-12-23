@@ -1,74 +1,96 @@
 <?php
+// backend/profile/passenger.php
 session_start();
 require_once __DIR__ . '/../config/db.php';
 
-if (!isset($_SESSION['user_id']) || !isset($_SESSION['user_type']) || $_SESSION['user_type'] !== 'passenger') {
-    header("Location: ../../frontend/login.php");
+header('Content-Type: application/json');
+
+// --- Auth check ---
+if (!isset($_SESSION['user_id'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: ../../frontend/passenger_profile.php?error=Invalid request");
+$user_id = (int)$_SESSION['user_id'];
+
+// لو عندك user_type في السيشن وعايز تمنع غير passenger
+if (isset($_SESSION['user_type']) && $_SESSION['user_type'] !== 'passenger') {
+    echo json_encode(['status' => 'error', 'message' => 'Only passenger can access this endpoint']);
     exit;
 }
 
-$user_id = (int) $_SESSION['user_id'];
+function getPassengerData($db, $user_id) {
+    $q = "SELECT 
+            u.id, u.name, u.email, u.telephone,
+            p.photo_file_id,
+            f1.url AS photo_url
+          FROM users u
+          LEFT JOIN passengers p ON p.user_id = u.id
+          LEFT JOIN files f1 ON f1.id = p.photo_file_id
+          WHERE u.id = ?
+          LIMIT 1";
+    $stmt = $db->prepare($q);
+    $stmt->execute([$user_id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-$name = isset($_POST['name']) ? trim($_POST['name']) : '';
-$telephone = isset($_POST['telephone']) ? trim($_POST['telephone']) : '';
-$email = isset($_POST['email']) ? trim($_POST['email']) : ''; // optional (لو الفورم عندك فيه email)
+    if (!$row) return null;
 
-if ($name === '' || $telephone === '') {
-    header("Location: ../../frontend/passenger_profile.php?error=Name and telephone are required");
-    exit;
+    // لو مفيش صورة حط default (اختياري)
+    if (empty($row['photo_url'])) {
+        $row['photo_url'] = 'uploads/default_user.png'; // لو عندك default في frontend/uploads
+    }
+
+    return $row;
 }
 
-if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    header("Location: ../../frontend/passenger_profile.php?error=Invalid email format");
-    exit;
-}
-
-function getAllowedExt($filename) {
-    $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-    $allowed = ['jpg', 'jpeg', 'png', 'pdf'];
-    return in_array($ext, $allowed) ? $ext : '';
-}
-
-function saveUpload($fileKey, $user_id, $type) {
-    if (!isset($_FILES[$fileKey]) || $_FILES[$fileKey]['error'] === UPLOAD_ERR_NO_FILE) {
-        return ['ok' => true, 'skip' => true];
+function saveUploadedFileAndGetId($db, $user_id, $fileKey, $type) {
+    if (!isset($_FILES[$fileKey]) || !is_array($_FILES[$fileKey])) {
+        return null;
     }
 
-    if ($_FILES[$fileKey]['error'] !== UPLOAD_ERR_OK) {
-        return ['ok' => false, 'error' => 'Upload failed'];
+    $f = $_FILES[$fileKey];
+
+    if (!isset($f['error']) || $f['error'] === UPLOAD_ERR_NO_FILE) {
+        return null; // مفيش ملف مرفوع
     }
 
-    $ext = getAllowedExt($_FILES[$fileKey]['name']);
-    if ($ext === '') {
-        return ['ok' => false, 'error' => 'Invalid file type'];
+    if ($f['error'] !== UPLOAD_ERR_OK) {
+        return ['__error__' => 'Upload failed (code ' . $f['error'] . ')'];
     }
 
-    // photo لازم يبقى image فقط
-    if ($type === 'photo' && $ext === 'pdf') {
-        return ['ok' => false, 'error' => 'Photo must be jpg/png'];
+    $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+
+    if (!in_array($ext, $allowed)) {
+        return ['__error__' => 'Only JPG, JPEG, PNG, WEBP are allowed'];
     }
 
+    // هنحفظ داخل: frontend/uploads
     $uploadDir = __DIR__ . '/../../frontend/uploads';
     if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0777, true);
+        @mkdir($uploadDir, 0777, true);
     }
 
-    $newName = $type . "_" . $user_id . "_" . time() . "." . $ext;
-    $destPath = $uploadDir . "/" . $newName;
+    $safeName = 'passenger_' . $user_id . '_' . time() . '.' . $ext;
+    $targetPath = $uploadDir . '/' . $safeName;
 
-    if (!move_uploaded_file($_FILES[$fileKey]['tmp_name'], $destPath)) {
-        return ['ok' => false, 'error' => 'Failed to save file'];
+    if (!move_uploaded_file($f['tmp_name'], $targetPath)) {
+        return ['__error__' => 'Failed to save uploaded file'];
     }
 
-    // this is what frontend pages use: uploads/xxx.ext (relative to /frontend/)
-    $url = "uploads/" . $newName;
+    // url اللي الفرونت هيشوفه: uploads/...
+    $url = 'uploads/' . $safeName;
 
-    return ['ok' => true, 'skip' => false, 'url' => $url, 'fs_path' => $destPath];
+    // insert in files table
+    $ins = "INSERT INTO files (user_id, url, type) VALUES (?, ?, ?)";
+    $stmt = $db->prepare($ins);
+    $ok = $stmt->execute([$user_id, $url, $type]);
+
+    if (!$ok) {
+        return ['__error__' => 'DB insert file failed'];
+    }
+
+    return (int)$db->lastInsertId();
 }
 
 try {
@@ -76,118 +98,85 @@ try {
     $db = $database->connect();
 
     if (!$db) {
-        header("Location: ../../frontend/passenger_profile.php?error=Connection failed");
+        echo json_encode(['status' => 'error', 'message' => 'Connection failed']);
         exit;
     }
 
-    $db->beginTransaction();
-
-    // 1) Update users info
-    if ($email !== '') {
-        $q = "UPDATE users SET name = :name, telephone = :tel, email = :email WHERE id = :id";
-        $stmt = $db->prepare($q);
-        $ok = $stmt->execute([
-            ':name'  => $name,
-            ':tel'   => $telephone,
-            ':email' => $email,
-            ':id'    => $user_id
-        ]);
-    } else {
-        $q = "UPDATE users SET name = :name, telephone = :tel WHERE id = :id";
-        $stmt = $db->prepare($q);
-        $ok = $stmt->execute([
-            ':name' => $name,
-            ':tel'  => $telephone,
-            ':id'   => $user_id
-        ]);
-    }
-
-    if (!$ok) {
-        $db->rollBack();
-        header("Location: ../../frontend/passenger_profile.php?error=Failed to update user data");
+    // --- GET: return passenger data ---
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $data = getPassengerData($db, $user_id);
+        echo json_encode(['status' => 'success', 'data' => $data]);
         exit;
     }
 
-    // 2) Ensure passenger row exists
-    $q2 = "INSERT INTO passengers (user_id) VALUES (:id)
-           ON DUPLICATE KEY UPDATE user_id = user_id";
-    $stmt = $db->prepare($q2);
-    if (!$stmt->execute([':id' => $user_id])) {
-        $db->rollBack();
-        header("Location: ../../frontend/passenger_profile.php?error=Failed to prepare passenger profile");
-        exit;
-    }
+    // --- POST: update passenger profile ---
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // 3) Handle uploads (photo + passport)
-    // Adjust keys to match your form input names: photo / passport
-    $photoRes = saveUpload('photo', $user_id, 'photo');
-    if (!$photoRes['ok']) {
-        $db->rollBack();
-        header("Location: ../../frontend/passenger_profile.php?error=" . urlencode($photoRes['error']));
-        exit;
-    }
+        $name = isset($_POST['name']) ? trim($_POST['name']) : '';
+        $telephone = isset($_POST['telephone']) ? trim($_POST['telephone']) : '';
 
-    $passportRes = saveUpload('passport', $user_id, 'passport');
-    if (!$passportRes['ok']) {
-        $db->rollBack();
-        header("Location: ../../frontend/passenger_profile.php?error=" . urlencode($passportRes['error']));
-        exit;
-    }
-
-    // 4) Insert into files table + update passengers with file IDs
-    if (empty($photoRes['skip']) && isset($photoRes['url'])) {
-        $q3 = "INSERT INTO files (user_id, url, type) VALUES (:uid, :url, 'photo')";
-        $stmt = $db->prepare($q3);
-        if (!$stmt->execute([':uid' => $user_id, ':url' => $photoRes['url']])) {
-            $db->rollBack();
-            header("Location: ../../frontend/passenger_profile.php?error=Failed to save photo record");
+        if ($name === '' || $telephone === '') {
+            echo json_encode(['status' => 'error', 'message' => 'Name and telephone are required']);
             exit;
         }
 
-        $photo_file_id = (int) $db->lastInsertId();
-
-        $q4 = "UPDATE passengers SET photo_file_id = :fid WHERE user_id = :uid";
-        $stmt = $db->prepare($q4);
-        if (!$stmt->execute([':fid' => $photo_file_id, ':uid' => $user_id])) {
-            $db->rollBack();
-            header("Location: ../../frontend/passenger_profile.php?error=Failed to link photo");
+        // بسيط: طول الرقم
+        if (strlen($telephone) < 6 || strlen($telephone) > 20) {
+            echo json_encode(['status' => 'error', 'message' => 'Telephone length is invalid']);
             exit;
         }
+
+        $db->beginTransaction();
+
+        // 1) Update users
+        $uq = "UPDATE users SET name = ?, telephone = ? WHERE id = ?";
+        $stmt = $db->prepare($uq);
+        $ok = $stmt->execute([$name, $telephone, $user_id]);
+
+        if (!$ok) {
+            $db->rollBack();
+            echo json_encode(['status' => 'error', 'message' => 'Failed to update user data']);
+            exit;
+        }
+
+        // 2) Ensure passengers row exists
+        $iq = "INSERT IGNORE INTO passengers (user_id) VALUES (?)";
+        $stmt = $db->prepare($iq);
+        $stmt->execute([$user_id]);
+
+        // 3) Handle photo upload (input name MUST be: photo)
+        $photoId = saveUploadedFileAndGetId($db, $user_id, 'photo', 'photo');
+        if (is_array($photoId) && isset($photoId['__error__'])) {
+            $db->rollBack();
+            echo json_encode(['status' => 'error', 'message' => $photoId['__error__']]);
+            exit;
+        }
+
+        if (is_int($photoId) && $photoId > 0) {
+            $pq = "UPDATE passengers SET photo_file_id = ? WHERE user_id = ?";
+            $stmt = $db->prepare($pq);
+            $ok = $stmt->execute([$photoId, $user_id]);
+            if (!$ok) {
+                $db->rollBack();
+                echo json_encode(['status' => 'error', 'message' => 'Failed to link photo to passenger']);
+                exit;
+            }
+        }
+
+        $db->commit();
+
+        // return fresh data
+        $data = getPassengerData($db, $user_id);
+        echo json_encode(['status' => 'success', 'message' => 'Profile updated', 'data' => $data]);
+        exit;
     }
 
-    if (empty($passportRes['skip']) && isset($passportRes['url'])) {
-        $q5 = "INSERT INTO files (user_id, url, type) VALUES (:uid, :url, 'passport')";
-        $stmt = $db->prepare($q5);
-        if (!$stmt->execute([':uid' => $user_id, ':url' => $passportRes['url']])) {
-            $db->rollBack();
-            header("Location: ../../frontend/passenger_profile.php?error=Failed to save passport record");
-            exit;
-        }
-
-        $passport_file_id = (int) $db->lastInsertId();
-
-        $q6 = "UPDATE passengers SET passport_file_id = :fid WHERE user_id = :uid";
-        $stmt = $db->prepare($q6);
-        if (!$stmt->execute([':fid' => $passport_file_id, ':uid' => $user_id])) {
-            $db->rollBack();
-            header("Location: ../../frontend/passenger_profile.php?error=Failed to link passport");
-            exit;
-        }
-    }
-
-    $db->commit();
-
-    // Update session name (so header shows new name)
-    $_SESSION['name'] = $name;
-
-    header("Location: ../../frontend/passenger_profile.php?success=Profile updated successfully");
+    echo json_encode(['status' => 'error', 'message' => 'Method not allowed']);
     exit;
 
 } catch (Exception $e) {
-    // if transaction started, rollback
-    if (isset($db) && $db && $db->inTransaction()) {
-        $db->rollBack();
-    }
-    header("Location: ../../frontend/passenger_profile.php?error=Server error");
+    // لو transaction مفتوح
+    try { if (isset($db) && $db && $db->inTransaction()) $db->rollBack(); } catch (Exception $x) {}
+    echo json_encode(['status' => 'error', 'message' => 'Server error']);
     exit;
 }

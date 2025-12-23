@@ -647,13 +647,24 @@ try {
                 Travelio
             </a>
             <div class="nav-links">
-                <a href="index.php" class="btn-back">← Back to Home</a>
+                <a href="company_home.php" class="btn-back">← Back to Home</a>
             </div>
         </nav>
     </header>
 
     <!-- Main Content -->
     <div class="container">
+        <?php if (isset($_SESSION['success'])): ?>
+    <div class="alert alert-success">
+        <strong>Success!</strong> <?php echo $_SESSION['success']; unset($_SESSION['success']); ?>
+    </div>
+<?php endif; ?>
+
+<?php if (isset($_SESSION['error'])): ?>
+    <div class="alert alert-warning">
+        <strong>Error:</strong> <?php echo $_SESSION['error']; unset($_SESSION['error']); ?>
+    </div>
+<?php endif; ?>
         <?php if ($db_error): ?>
             <div style="background: #fff3cd; border: 1px solid #ffc107; color: #856404; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 30px;">
                 <strong>⚠️ Database Connection Error</strong><br>
@@ -840,11 +851,19 @@ try {
                     </div>
                     <button class="btn-book" disabled>Sold Out</button>
                 <?php else: ?>
-                    <form action="../backend/bookings/book_flight.php" method="POST">
-                        <input type="hidden" name="flight_id" value="<?php echo $flight_id; ?>">
-                        <button type="submit" class="btn-book">Confirm Booking</button>
-                    </form>
+                <form action="../backend/bookings/book_flight.php" method="POST">
+                    <input type="hidden" name="flight_id" value="<?php echo $flight_id; ?>">
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-weight: 600;">Payment Method:</label>
+                        <select name="payment_method" class="form-control" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                            <option value="cash">Pay with Cash</option>
+                            <option value="balance">Pay with Account Balance</option>
+                        </select>
+                    </div>
 
+                    <button type="submit" class="btn-book">Confirm Booking</button>
+                </form>
                     <button id="start-chat-btn" 
                             class="btn-message" 
                             data-company-id="<?php echo $flight['company_id']; ?>" 

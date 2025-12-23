@@ -20,17 +20,17 @@
          <label for="name">Name</label>
          <input type="text" id="name" placeholder="Enter your name" name="name" required>
          <label for="password">Password</label>
-         <input type="password" id="password" placeholder="Enter your password" name="password" require>
+         <input type="password" id="password" placeholder="Enter your password" name="password" required>
          <label for="tel">Tel</label>
          <input type="tel" id="tel" placeholder="Enter your telephone" name="tel" required>
                 <div class="radio-group">
                         <label>
-                    <input type="radio" name="type" value="0" onchange="setAction(this.value)" checked>
+                    <input type="radio" name="type" value="passenger" onchange="setAction(this.value)" checked>
                     Passenger
                 </label>
 
                 <label>
-                    <input type="radio" name="type" value="1" onchange="setAction(this.value)">
+                    <input type="radio" name="type" value="company" onchange="setAction(this.value)">
                     Company
                 </label>
             </div>
@@ -43,7 +43,7 @@
             <script>
         function setAction(type) {
             const form = document.getElementById("registerform");
-            form.action = type === "0"
+            form.action = type === "passenger"
                 ?"register_passenger.php"
                 : "register_company.php";
         }

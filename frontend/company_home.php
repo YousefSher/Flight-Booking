@@ -62,7 +62,7 @@ checkCompanyAuth();
             <ul>
                 <li><a href="messages.php">Messages</a></li> 
                 <li><a href="company_profile.php">Profile</a></li> 
-                <li><a href="backend/auth/logout.php">Logout</a></li>
+                <li><a href="../backend/auth/logout.php">Logout</a></li>
             </ul>
         </div>
     </div>

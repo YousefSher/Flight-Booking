@@ -459,7 +459,7 @@ try {
                         <a href="messages.php">Messages</a>
                     <?php endif; ?>
                     <span>Welcome, <?php echo htmlspecialchars($userName); ?></span>
-                    <a href="../backend/auth/login.php?logout=true" class="btn btn-outline">Logout</a>
+                    <a href="../backend/auth/logout.php" class="btn btn-outline">Logout</a>
                 <?php else: ?>
                     <a href="search.php">Search Flights</a>
                     <a href="login.php" class="btn btn-outline">Login</a>

@@ -35,7 +35,6 @@ function getAllowedExt($filename) {
 }
 
 function saveUpload($fileKey, $user_id, $type) {
-    // returns ['ok'=>bool, 'error'=>string, 'url'=>string, 'fs_path'=>string]
     if (!isset($_FILES[$fileKey]) || $_FILES[$fileKey]['error'] === UPLOAD_ERR_NO_FILE) {
         return ['ok' => true, 'skip' => true];
     }

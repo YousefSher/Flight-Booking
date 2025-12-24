@@ -1,7 +1,6 @@
 <?php
 session_start();
 
-// Initialize variables
 $featured_flights = [];
 $isLoggedIn = isset($_SESSION['user_id']);
 $userName = $isLoggedIn ? $_SESSION['name'] : '';
@@ -14,7 +13,6 @@ try {
     $db = $database->connect();
 
     if ($db) {
-        // Fetch featured flights
         $query = "SELECT f.*, u.name as company_name, 
                   fs_first.city_from as origin, fs_last.city_to as destination,
                   fs_first.start_datetime as departure_time, fs_last.end_datetime as arrival_time,
@@ -164,7 +162,6 @@ try {
             opacity: 0.95;
         }
 
-        /* Search Box */
         .search-box {
             background: white;
             padding: 30px;
@@ -227,14 +224,12 @@ try {
             box-shadow: 0 5px 15px rgba(0, 108, 228, 0.4);
         }
 
-        /* Container */
         .container {
             max-width: 1200px;
             margin: 0 auto;
             padding: 60px 20px;
         }
 
-        /* Section Titles */
         .section-title {
             text-align: center;
             margin-bottom: 50px;
@@ -408,7 +403,6 @@ try {
             color: #666;
         }
 
-        /* Footer */
         .footer {
             background: #2c3e50;
             color: white;
@@ -421,7 +415,6 @@ try {
             opacity: 0.8;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .hero h1 {
                 font-size: 2rem;
@@ -443,7 +436,6 @@ try {
     </style>
 </head>
 <body>
-    <!-- Header -->
     <header class="header">
         <nav class="nav-container">
             <div class="logo">
@@ -468,7 +460,6 @@ try {
         </nav>
     </header>
 
-    <!-- Hero Section -->
     <section class="hero">
         <div class="hero-content">
             <h1>Find Your Perfect Flight</h1>
@@ -476,7 +467,6 @@ try {
         </div>
     </section>
 
-    <!-- Search Box -->
     <div class="container">
         <div class="search-box">
             <form action="search.php" method="GET" class="search-form">
@@ -560,7 +550,6 @@ try {
         <?php endif; ?>
     </div>
 
-    <!-- Features Section -->
     <section class="features">
         <div class="section-title">
             <h2>Why Choose Us</h2>
@@ -590,7 +579,6 @@ try {
         </div>
     </section>
 
-    <!-- Footer -->
     <footer class="footer">
         <p>&copy; <?php echo date('Y'); ?> Flight Booking System. All rights reserved.</p>
     </footer>

@@ -25,7 +25,6 @@ try {
     
     $db->beginTransaction();
 
-    // Verify company owns this flight
     $verify_query = "SELECT id, company_id, is_completed, is_cancelled 
                      FROM flights 
                      WHERE id = ?";
@@ -61,12 +60,10 @@ try {
         exit;
     }
 
-    // Mark flight as completed
     $complete_query = "UPDATE flights SET is_completed = TRUE WHERE id = ?";
     $stmt = $db->prepare($complete_query);
     $stmt->execute([$flight_id]);
 
-    // Update all registered bookings to completed
     $update_bookings = "UPDATE bookings SET status = 'completed' 
                         WHERE flight_id = ? AND status = 'registered'";
     $stmt = $db->prepare($update_bookings);

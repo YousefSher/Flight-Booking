@@ -16,7 +16,6 @@ $db = (new Database())->connect();
 $user_id = $_SESSION['user_id'];
 
 try {
-    // Fetch passenger data with files
     $stmt = $db->prepare("
         SELECT 
             u.name, u.email, u.telephone,
@@ -39,7 +38,6 @@ try {
         throw new Exception("Passenger not found");
     }
 
-    // Fetch bookings with flight details
     $stmt = $db->prepare("
         SELECT 
             b.id as booking_id,

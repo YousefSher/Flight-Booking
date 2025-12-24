@@ -1,8 +1,6 @@
 <?php
-// backend/profile/update_profile.php
 session_start();
 
-// Check authentication
 if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
     http_response_code(401);
     exit(json_encode(['success' => false, 'message' => 'Unauthorized']));
@@ -22,7 +20,6 @@ $user_id = $_SESSION['user_id'];
 $db->beginTransaction();
 
 try {
-    // Check if email is being changed and if it's already taken
     if (isset($_POST['email']) && !empty($_POST['email'])) {
         $stmt = $db->prepare("SELECT id FROM users WHERE email = ? AND id != ?");
         $stmt->execute([$_POST['email'], $user_id]);
@@ -30,7 +27,6 @@ try {
             throw new Exception("Email already in use");
         }
         
-        // Update with email
         $stmt = $db->prepare("
             UPDATE users 
             SET name = ?, email = ?, telephone = ?
@@ -43,7 +39,6 @@ try {
             $user_id
         ]);
     } else {
-        // Update without email
         $stmt = $db->prepare("
             UPDATE users 
             SET name = ?, telephone = ?
@@ -56,7 +51,6 @@ try {
         ]);
     }
 
-    // Handle photo upload if provided
     if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
         $photo_id = saveFile(
             $db,
@@ -71,7 +65,6 @@ try {
         $stmt->execute([$photo_id, $user_id]);
     }
 
-    // Handle passport upload if provided
     if (isset($_FILES['passport']) && $_FILES['passport']['error'] === UPLOAD_ERR_OK) {
         $passport_id = saveFile(
             $db,
@@ -115,14 +108,12 @@ function saveFile(PDO $db, int $user_id, array $file, string $type, string $disk
 
     $filename = uniqid('', true) . '.' . $ext;
 
-    // Absolute filesystem path
     $absolutePath = $diskDir . DIRECTORY_SEPARATOR . $filename;
     
     if (!move_uploaded_file($file["tmp_name"], $absolutePath)) {
         throw new Exception("Failed to move uploaded file");
     }
 
-    // Public URL (what the browser uses)
     $publicUrl = $publicBaseUrl . '/' . $filename;
 
     $stmt = $db->prepare("INSERT INTO files (user_id, url, type) VALUES (?, ?, ?)");

@@ -5,7 +5,6 @@ require_once "../backend/flights/search_flights.php";
 <?php
 session_start();
 
-// Initialize variables
 $featured_flights = [];
 $isLoggedIn = isset($_SESSION['user_id']);
 $userName = $isLoggedIn ? $_SESSION['name'] : '';
@@ -18,7 +17,6 @@ try {
     $db = $database->connect();
 
     if ($db) {
-        // Fetch featured flights
         $query = "SELECT f.*, u.name as company_name, 
                   fs_first.city_from as origin, fs_last.city_to as destination,
                   fs_first.start_datetime as departure_time, fs_last.end_datetime as arrival_time,
@@ -144,7 +142,6 @@ try {
             color: #006ce4;
         }
 
-        /* Hero Section */
         .hero {
             background: #006ce4;
             color: white;
@@ -239,7 +236,6 @@ try {
             padding: 60px 20px;
         }
 
-        /* Section Titles */
         .section-title {
             text-align: center;
             margin-bottom: 50px;
@@ -256,7 +252,6 @@ try {
             font-size: 1.1rem;
         }
 
-        /* Flight Cards */
         .flights-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -413,7 +408,6 @@ try {
             color: #666;
         }
 
-        /* Footer */
         .footer {
             background: #2c3e50;
             color: white;
@@ -426,7 +420,6 @@ try {
             opacity: 0.8;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .hero h1 {
                 font-size: 2rem;

@@ -10,18 +10,14 @@ $db->beginTransaction();
 
 try {
 
-    /* =========================
-       Common fields
-       ========================= */
+   
     $email    = $_POST["email"];
     $name     = $_POST["name"];
     $tel      = $_POST["tel"];
     $type     = $_POST["type"];
     $password = password_hash($_POST["password"], PASSWORD_DEFAULT);
 
-    /* =========================
-       Insert user
-       ========================= */
+ 
     $stmt = $db->prepare("
         INSERT INTO users (user_type, name, email, password, telephone)
         VALUES (?, ?, ?, ?, ?)
@@ -30,15 +26,11 @@ try {
 
     $user_id = $db->lastInsertId();
 
-    /* =========================
-       Create account
-       ========================= */
+    
     $stmt = $db->prepare("INSERT INTO accounts (user_id) VALUES (?)");
     $stmt->execute([$user_id]);
 
-    /* =========================
-       File helper (FIXED)
-       ========================= */
+    
     function saveFile(PDO $db, int $user_id, array $file, string $type, string $diskDir, string $publicBaseUrl) {
 
         if ($file["error"] !== UPLOAD_ERR_OK) {
@@ -58,11 +50,9 @@ try {
 
         $filename = uniqid('', true) . '.' . $ext;
 
-        // Absolute filesystem path
         $absolutePath = $diskDir . DIRECTORY_SEPARATOR . $filename;
         move_uploaded_file($file["tmp_name"], $absolutePath);
 
-        // Public URL (what the browser uses)
         $publicUrl = $publicBaseUrl . '/' . $filename;
 
         $stmt = $db->prepare("
@@ -74,9 +64,7 @@ try {
         return $db->lastInsertId();
     }
 
-    /* =========================
-       Passenger
-       ========================= */
+   
     if ($type === "passenger") {
 
         $photo_id = saveFile(
@@ -104,9 +92,7 @@ try {
         $stmt->execute([$user_id, $photo_id, $passport_id]);
     }
 
-    /* =========================
-       Company
-       ========================= */
+    
     if ($type === "company") {
 
         $logo_id = null;

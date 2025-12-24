@@ -275,17 +275,14 @@ function loadProfileData() {
                 profileData = response.passenger;
                 const bookings = response.bookings;
 
-                // Update profile info
                 $('#profile-name').text(profileData.name);
                 $('#profile-email').text(profileData.email);
                 $('#profile-tel').text(profileData.telephone);
                 
-                // Update profile photo (without ..)
                 if (profileData.photo_url) {
                     $('#profile-photo').attr('src', profileData.photo_url);
                 }
 
-                // Update passport preview (without ..)
                 if (profileData.passport_url) {
                     const passportExt = profileData.passport_url.split('.').pop().toLowerCase();
                     if (passportExt === 'pdf') {
@@ -299,14 +296,11 @@ function loadProfileData() {
                     }
                 }
 
-                // Update balance
                 const balance = parseFloat(profileData.balance || 0).toFixed(2);
                 $('#balance-amount').text('$' + balance);
 
-                // Update bookings count
                 $('#total-bookings').text(bookings.length);
 
-                // Populate bookings table
                 let bookingsHtml = '';
                 if (bookings.length === 0) {
                     bookingsHtml = '<tr><td colspan="5" style="text-align:center;">No bookings found</td></tr>';

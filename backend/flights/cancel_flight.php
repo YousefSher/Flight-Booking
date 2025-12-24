@@ -25,7 +25,6 @@ try {
     
     $db->beginTransaction();
 
-    // Verify company owns this flight and get flight details
     $verify_query = "SELECT id, company_id, is_completed, is_cancelled, fee_per_passenger 
                      FROM flights 
                      WHERE id = ?";
@@ -61,7 +60,6 @@ try {
         exit;
     }
 
-    // Get all registered passengers who need refunds
     $passengers_query = "SELECT b.passenger_id, u.id as user_id
                          FROM bookings b
                          JOIN users u ON b.passenger_id = u.id
@@ -70,34 +68,28 @@ try {
     $stmt->execute([$flight_id]);
     $registered_passengers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Process refunds for registered passengers
     $refund_amount = $flight['fee_per_passenger'];
     foreach ($registered_passengers as $passenger) {
-        // Get passenger's account
         $account_query = "SELECT id FROM accounts WHERE user_id = ?";
         $stmt = $db->prepare($account_query);
         $stmt->execute([$passenger['user_id']]);
         $account = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($account) {
-            // Add refund to balance
             $update_balance = "UPDATE accounts SET balance = balance + ? WHERE id = ?";
             $stmt = $db->prepare($update_balance);
             $stmt->execute([$refund_amount, $account['id']]);
 
-            // Record transaction
             $transaction_query = "INSERT INTO account_transactions (account_id, amount) VALUES (?, ?)";
             $stmt = $db->prepare($transaction_query);
             $stmt->execute([$account['id'], $refund_amount]);
         }
     }
 
-    // Mark flight as cancelled
     $cancel_query = "UPDATE flights SET is_cancelled = TRUE WHERE id = ?";
     $stmt = $db->prepare($cancel_query);
     $stmt->execute([$flight_id]);
 
-    // Update all bookings to cancelled
     $update_bookings = "UPDATE bookings SET status = 'cancelled' WHERE flight_id = ?";
     $stmt = $db->prepare($update_bookings);
     $stmt->execute([$flight_id]);

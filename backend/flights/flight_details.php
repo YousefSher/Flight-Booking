@@ -42,19 +42,15 @@ try {
         exit;
     }
 
-    // Calculate available seats
     $flight['available_seats'] = $flight['max_passengers'] - $flight['booked_seats'];
 
-    // Check if user owns this flight
     $flight['is_owner'] = $isCompany && $_SESSION['user_id'] == $flight['company_id'];
 
-    // Get flight segments
     $segments_query = "SELECT * FROM flight_segments WHERE flight_id = ? ORDER BY sequence_number ASC";
     $stmt = $db->prepare($segments_query);
     $stmt->execute([$flight_id]);
     $flight['segments'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Check if passenger already booked
     $flight['already_booked'] = false;
     if ($isPassenger) {
         $booking_check = "SELECT id FROM bookings WHERE passenger_id = ? AND flight_id = ?";
@@ -63,7 +59,6 @@ try {
         $flight['already_booked'] = $stmt->fetch() ? true : false;
     }
 
-    // Get bookings if owner
     $flight['bookings'] = [];
     if ($flight['is_owner']) {
         $bookings_query = "SELECT b.id, b.status, b.booked_at, 
@@ -78,7 +73,6 @@ try {
         $flight['bookings'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Add user context
     $flight['user_context'] = [
         'is_logged_in' => $isLoggedIn,
         'is_passenger' => $isPassenger,

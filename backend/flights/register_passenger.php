@@ -23,7 +23,6 @@ try {
     $database = new Database();
     $db = $database->connect();
 
-    // Verify this company owns the flight for this booking
     $verify_query = "SELECT b.id, b.flight_id, b.status, f.company_id 
                      FROM bookings b
                      JOIN flights f ON b.flight_id = f.id
@@ -50,7 +49,6 @@ try {
         exit;
     }
 
-    // Update booking status to registered
     $update_query = "UPDATE bookings SET status = 'registered' WHERE id = ?";
     $stmt = $db->prepare($update_query);
     $stmt->execute([$booking_id]);

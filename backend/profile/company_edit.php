@@ -44,12 +44,9 @@ try {
     $params[] = $companyId;
     $stmt->execute($params);
 
-    /* =========================
-       Update logo (optional)
-       ========================= */
+    
     if (!empty($_FILES["logo"]["name"])) {
 
-    // Absolute server directory (for saving the file)
     $dir = 'C:\xampp\htdocs\Flight-Booking\backend\uploads\companies';
 
     if (!is_dir($dir)) {

@@ -73,7 +73,7 @@ function displayCard(array $flight): string {
             </div>
         </div>
         <div class="price-section">
-            <span class="badge'.htmlspecialchars((int)$flight['is_complete'] === 0? "not-complete" : "complete").'">'.htmlspecialchars((int)$flight['is_complete'] === 0? "Not Complete" : "Complete").'</span>
+            <span class="tag '.htmlspecialchars((int)$flight['is_complete'] === 0? "not-complete" : "complete").'">'.htmlspecialchars((int)$flight['is_complete'] === 0? "Not Complete" : "Complete").'</span>
             <div class="price">US$ '.htmlspecialchars($flight['fee_per_passenger']).'</div>
             <div class="refundable">Refundable</div>
             <a href="flight_info.php?id='.$flight['flight_id'].'">

@@ -259,7 +259,7 @@ html, body{
     color: #00a708 !important;
 }
 .price { font-size: 28px; font-weight: 800; color: #0f2454; }
-.refundable { font-size: 12px; color: #aaa; margin-bottom: 10px; }
+.refundable { font-size: 12px; color: #aca8a8; margin-bottom: 10px; }
 .select-btn {
     background-color: #0a6bcd;
     color: white;

@@ -31,14 +31,14 @@ function search(string $from = '', string $to = '', string $date = ''): array {
             INNER JOIN companies c ON c.user_id = f.company_id
             LEFT JOIN files `file` ON `file`.id = c.logo_file_id AND `file`.type = 'logo'
             WHERE f.is_completed = 0
+            AND f.is_canceled = 0
             AND (:from = '' OR fs.city_from LIKE(:from))
             AND (:to = '' OR fs.city_to LIKE(:to))
-            AND (:date = '' OR DATE(fs.start_datetime) > :date)
+            AND (:date = '' OR DATE(fs.start_datetime) >= :date)
             GROUP BY 
                 f.id
             ORDER BY departure_time ASC
         ";
-
 
         $stmt = $db->prepare($query);
         $stmt->bindValue(':from', $from === '' ? '' : "$from%", PDO::PARAM_STR);

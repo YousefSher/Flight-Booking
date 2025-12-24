@@ -139,6 +139,10 @@ try {
     .b-registered { background: #dbeafe; color: #1d4ed8; } /* Blue - Paid/Confirmed */
     .b-completed { background: #dcfce7; color: #166534; }  /* Green - Flight Finished */
         
+        .btn-cancel { background: #ef4444; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.3s; }
+        .btn-cancel:hover { background: #dc2626; }
+        .btn-cancel:disabled { opacity: 0.5; cursor: not-allowed; }
+        
     </style>
 </head>
 <body>
@@ -266,6 +270,7 @@ try {
                             <th>Route</th>
                             <th>Status</th>
                             <th>Date</th>
+                            <th>Actions</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -284,18 +289,27 @@ try {
                         $route = htmlspecialchars(($b['origin'] ?? 'TBA') . " → " . ($b['destination'] ?? 'TBA'));
                         $date = isset($b['booked_at']) ? date('M d, Y', strtotime($b['booked_at'])) : 'N/A';
                         ?>
-                        <tr class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'">
-                            <td>
+                        <tr>
+                            <td class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'" style="cursor:pointer;">
                                 <strong><?php echo htmlspecialchars($b['flight_code'] ?? ''); ?></strong><br>
                                 <small style="color:#64748b;"><?php echo htmlspecialchars($b['flight_name'] ?? ''); ?></small>
                             </td>
-                            <td><?php echo $route; ?></td>
-                            <td>
+                            <td class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'" style="cursor:pointer;"><?php echo $route; ?></td>
+                            <td class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'" style="cursor:pointer;">
                                 <span class="badge <?php echo $badge; ?>">
                                     <?php echo ucfirst($status); ?>
                                 </span>
                             </td>
-                            <td><?php echo htmlspecialchars($date); ?></td>
+                            <td class="clickable" onclick="window.location.href='flight_info.php?id=<?php echo (int)$b['flight_id']; ?>'" style="cursor:pointer;"><?php echo htmlspecialchars($date); ?></td>
+                            <td>
+                                <?php if ($status !== 'completed'): ?>
+                                    <button class="btn-cancel" data-booking-id="<?php echo $b['booking_id']; ?>" data-status="<?php echo $status; ?>">
+                                        <?php echo $status === 'registered' ? 'Cancel & Refund' : 'Cancel'; ?>
+                                    </button>
+                                <?php else: ?>
+                                    <span style="color:#64748b;font-size:0.85rem;">Completed</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                         <?php endif; ?>
@@ -343,6 +357,45 @@ $(document).ready(function () {
             $("#current-photo").html('<strong id="photo-none">None</strong>');
         }
     }
+
+    // Cancel booking handler
+    $(document).on('click', '.btn-cancel', function(e) {
+        e.stopPropagation();
+        const bookingId = $(this).data('booking-id');
+        const status = $(this).data('status');
+        const isRegistered = status === 'registered';
+        
+        const confirmMsg = isRegistered 
+            ? 'Cancel this booking? You will receive a full refund to your account balance.' 
+            : 'Cancel this pending booking? No payment has been made yet.';
+        
+        if (!confirm(confirmMsg)) return;
+        
+        const btn = $(this);
+        btn.prop('disabled', true).text('Canceling...');
+        
+        $.ajax({
+            url: '../backend/bookings/cancel_booking.php',
+            type: 'POST',
+            data: { booking_id: bookingId },
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    showSuccess(response.message || 'Booking cancelled successfully');
+                    setTimeout(function() {
+                        window.location.reload();
+                    }, 1500);
+                } else {
+                    showError(response.message || 'Failed to cancel booking');
+                    btn.prop('disabled', false).text(isRegistered ? 'Cancel & Refund' : 'Cancel');
+                }
+            },
+            error: function() {
+                showError('Connection error. Please try again.');
+                btn.prop('disabled', false).text(isRegistered ? 'Cancel & Refund' : 'Cancel');
+            }
+        });
+    });
 
     // 1) Load profile data from backend/profile/passenger.php (GET JSON)
     $.ajax({

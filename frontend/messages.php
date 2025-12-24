@@ -29,13 +29,20 @@ if (!isset($_SESSION['user_id'])) {
 
         .messaging-wrapper { display: flex; margin: 20px auto; background: white; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); height: 80vh; }
 
-        .inbox-sidebar { width: 300px; border-right: 1px solid #f1f5f9; display: flex; flex-direction: column; background: #fff; }
-        .inbox-header { padding: 20px; border-bottom: 1px solid #f1f5f9; font-weight: 700; font-size: 18px; }
+        .inbox-sidebar { width: 320px; border-right: 1px solid #f1f5f9; display: flex; flex-direction: column; background: #fff; }
+        .inbox-header { padding: 20px 20px 0; font-weight: 700; font-size: 18px; }
+        
+        .tabs-container { display: flex; gap: 5px; padding: 15px 20px 0; border-bottom: 2px solid #f1f5f9; }
+        .tab { padding: 8px 16px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: 600; font-size: 0.9rem; color: #64748b; transition: all 0.3s; }
+        .tab:hover { color: #006ce4; background: #f8fafc; }
+        .tab.active { color: #006ce4; border-bottom-color: #006ce4; }
         .contact-list { overflow-y: auto; flex: 1; }
-        .contact-item { padding: 15px 20px; border-bottom: 1px solid #f8fafc; cursor: pointer; transition: background 0.2s; }
+        .contact-item { padding: 15px 20px; border-bottom: 1px solid #f8fafc; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; }
         .contact-item:hover { background: #f1f5f9; }
         .contact-item.active { background: #eff6ff; border-left: 4px solid #006ce4; }
-        .contact-name { font-weight: 600; font-size: 16px; display: block; }
+        .contact-name { font-weight: 600; font-size: 15px; display: block; }
+        .contact-type { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+        .unread-badge { background: #ef4444; color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
 
         .chat-area { flex: 1; display: flex; flex-direction: column; background: #fff; }
         .chat-header { padding: 15px 20px; border-bottom: 1px solid #f1f5f9; font-weight: 600;  gap: 10px; }
@@ -72,13 +79,15 @@ if (!isset($_SESSION['user_id'])) {
     <div class="messaging-wrapper">
         <div class="inbox-sidebar">
             <div class="inbox-header">Messages</div>
+            
+            <div class="tabs-container">
+                <button class="tab active" data-filter="all">All</button>
+                <button class="tab" data-filter="company">Companies</button>
+                <button class="tab" data-filter="passenger">Passengers</button>
+            </div>
+            
             <div class="contact-list" id="contact-list">
-                <div class="contact-item active" data-user-id="5">
-                    <span class="contact-name">John Doe (Passenger)</span>
-                </div>
-                <div class="contact-item" data-user-id="8">
-                    <span class="contact-name">SkyHigh Airways</span>
-                </div>
+                <!-- Contacts loaded via AJAX -->
             </div>
         </div>
 
@@ -102,6 +111,8 @@ if (!isset($_SESSION['user_id'])) {
 <script>
 $(document).ready(function() {
     let currentReceiverId = null;
+    let allContacts = [];
+    let currentFilter = 'all';
 
     function loadContacts() {
         $.ajax({
@@ -109,16 +120,38 @@ $(document).ready(function() {
             type: 'GET',
             dataType: 'json',
             success: function(contacts) {
-                let listHtml = '';
-                $.each(contacts, function(i, user) {
-                    listHtml += `
-                        <div class="contact-item" data-user-id="${user.id}">
-                            <span class="contact-name">${user.name}</span>
-                        </div>`;
-                });
-                $('#contact-list').html(listHtml);
+                allContacts = contacts;
+                renderContacts();
             }
         });
+    }
+
+    function renderContacts() {
+        let filtered = allContacts;
+        
+        if (currentFilter !== 'all') {
+            filtered = allContacts.filter(user => user.user_type === currentFilter);
+        }
+        
+        let listHtml = '';
+        if (filtered.length === 0) {
+            listHtml = '<div style="padding: 20px; text-align: center; color: #64748b;">No conversations yet</div>';
+        } else {
+            $.each(filtered, function(i, user) {
+                const userTypeLabel = user.user_type === 'company' ? 'Company' : 'Passenger';
+                const unreadBadge = user.unread_count > 0 ? `<span class="unread-badge">${user.unread_count}</span>` : '';
+                
+                listHtml += `
+                    <div class="contact-item" data-user-id="${user.id}" data-user-type="${user.user_type}">
+                        <div>
+                            <span class="contact-name">${user.name}</span>
+                            <div class="contact-type">${userTypeLabel}</div>
+                        </div>
+                        ${unreadBadge}
+                    </div>`;
+            });
+        }
+        $('#contact-list').html(listHtml);
     }
 
     function loadChat(partnerId) {
@@ -142,6 +175,14 @@ $(document).ready(function() {
     }
 
     loadContacts();
+
+    // Tab switching
+    $('.tab').on('click', function() {
+        $('.tab').removeClass('active');
+        $(this).addClass('active');
+        currentFilter = $(this).data('filter');
+        renderContacts();
+    });
 
     $('#send-btn').on('click', function() {
         const content = $('#message-input').val().trim();
@@ -183,7 +224,11 @@ $(document).ready(function() {
         $(this).addClass('active');
         
         currentReceiverId = $(this).data('user-id');
-        $('#active-contact-name').text($(this).find('.contact-name').text());
+        const contactName = $(this).find('.contact-name').text();
+        $('.chat-header').text(contactName);
+        
+        // Remove unread badge
+        $(this).find('.unread-badge').remove();
         
         loadChat(currentReceiverId);
     });

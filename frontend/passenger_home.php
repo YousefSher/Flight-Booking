@@ -266,6 +266,8 @@ try {
             overflow: hidden;
             box-shadow: 0 5px 20px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+            position: relative;
         }
 
         .flight-card:hover {
@@ -483,15 +485,15 @@ try {
             <form action="search.php" method="GET" class="search-form">
                 <div class="form-group">
                     <label for="from">From</label>
-                    <input type="text" id="from" name="from" placeholder="Departure City" required>
+                    <input type="text" id="from" name="from" placeholder="Departure City">
                 </div>
                 <div class="form-group">
                     <label for="to">To</label>
-                    <input type="text" id="to" name="to" placeholder="Arrival City" required>
+                    <input type="text" id="to" name="to" placeholder="Arrival City">
                 </div>
                 <div class="form-group">
                     <label for="date">Departure Date</label>
-                    <input type="date" id="date" name="date" min="<?php echo date('Y-m-d'); ?>" required>
+                    <input type="date" id="date" name="date" min="<?php echo date('Y-m-d'); ?>">
                 </div>
                 <div class="form-group">
                     <button type="submit" class="btn-search">Search Flights</button>
@@ -522,7 +524,7 @@ try {
                     $departure_date = date('M d, H:i', strtotime($flight['departure_time']));
                     $arrival_date = date('M d, H:i', strtotime($flight['arrival_time']));
                     ?>
-                    <div class="flight-card">
+                    <div class="flight-card" onclick="window.location.href='flight_info.php?id=<?php echo $flight['id']; ?>'">
                         <div class="flight-header">
                             <div class="flight-code"><?php echo htmlspecialchars($flight['flight_code']); ?></div>
                             <div class="company-name"><?php echo htmlspecialchars($flight['company_name']); ?></div>

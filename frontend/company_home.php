@@ -48,6 +48,7 @@ checkCompanyAuth();
         .badge { padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; }
         .status-pending { background: #fef3c7; color: #92400e; }
         .status-completed { background: #dcfce7; color: #166534; }
+        .status-cancelled { background: #fee2e2; color: #991b1b; }
     </style>
 </head>
 <body>
@@ -55,7 +56,7 @@ checkCompanyAuth();
 <div class="main-header">
     <div class="container">
         <div class="logo-area">
-            <img src="uploads/logo.jpeg" alt="Travelio Logo" class="company-logo">
+            <img id="company-logo-img" src="uploads/logo.jpeg" alt="Company Logo" class="company-logo">
             <span class="brand-name">Travelio Business</span>
         </div>
         <div class="nav-links">
@@ -91,7 +92,8 @@ checkCompanyAuth();
                     </tr>
                 </thead>
                 <tbody id="flight-table-body">
-                    </tbody>
+                    <tr><td colspan="4" style="text-align:center;">Loading flights...</td></tr>
+                </tbody>
             </table>
         </div>
     </div>
@@ -107,12 +109,24 @@ $(document).ready(function() {
             success: function(data) {
                 let htmlRows = '';
                 
-                if (data.length === 0) {
+                if (data.error) {
+                    htmlRows = '<tr><td colspan="4" style="text-align:center; color: #ef4444;">Error loading flights</td></tr>';
+                } else if (data.length === 0) {
                     htmlRows = '<tr><td colspan="4" style="text-align:center;">No flights found.</td></tr>';
                 } else {
                     $.each(data, function(i, flight) {
-                        const statusClass = flight.is_completed == 1 ? 'status-completed' : 'status-pending';
-                        const statusLabel = flight.is_completed == 1 ? 'Completed' : 'Upcoming';
+                        let statusClass, statusLabel;
+                        
+                        if (flight.is_cancelled == 1) {
+                            statusClass = 'status-cancelled';
+                            statusLabel = 'Cancelled';
+                        } else if (flight.is_completed == 1) {
+                            statusClass = 'status-completed';
+                            statusLabel = 'Completed';
+                        } else {
+                            statusClass = 'status-pending';
+                            statusLabel = 'Upcoming';
+                        }
                         
                         htmlRows += `
                             <tr class="clickable-row" data-id="${flight.id}">
@@ -124,10 +138,30 @@ $(document).ready(function() {
                     });
                 }
                 $('#flight-table-body').html(htmlRows);
+            },
+            error: function() {
+                $('#flight-table-body').html('<tr><td colspan="4" style="text-align:center; color: #ef4444;">Failed to load flights</td></tr>');
             }
         });
     }
 
+    function loadCompanyData() {
+        $.ajax({
+            url: '../backend/profile/company.php',
+            type: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                if (data.logo) {
+                    $('#company-logo-img').attr('src', data.logo);
+                }
+            },
+            error: function() {
+                console.error('Failed to load company data');
+            }
+        });
+    }
+
+    loadCompanyData();
     loadTableData();
 
     $(document).on('click', '.clickable-row', function() {

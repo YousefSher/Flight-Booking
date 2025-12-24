@@ -48,31 +48,39 @@ try {
        Update logo (optional)
        ========================= */
     if (!empty($_FILES["logo"]["name"])) {
-        $dir = "../../uploads/companies/";
-        if (!is_dir($dir)) mkdir($dir, 0777, true);
 
-        $ext = pathinfo($_FILES["logo"]["name"], PATHINFO_EXTENSION);
-        $filename = uniqid() . "." . $ext;
-        $path = $dir . $filename;
-        $relativePath = "uploads/companies/" . $filename;
+    // Absolute server directory (for saving the file)
+    $dir = 'C:\xampp\htdocs\Flight-Booking\backend\uploads\companies';
 
-        move_uploaded_file($_FILES["logo"]["tmp_name"], $path);
-
-        $stmt = $db->prepare("
-            INSERT INTO files (user_id, url, type)
-            VALUES (?, ?, 'logo')
-        ");
-        $stmt->execute([$companyId, $relativePath]);
-
-        $logoId = $db->lastInsertId();
-
-        $stmt = $db->prepare("
-            UPDATE companies
-            SET logo_file_id = ?
-            WHERE user_id = ?
-        ");
-        $stmt->execute([$logoId, $companyId]);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0777, true);
     }
+
+    $ext = pathinfo($_FILES["logo"]["name"], PATHINFO_EXTENSION);
+    $filename = uniqid('', true) . '.' . $ext;
+
+    $absolutePath = $dir . DIRECTORY_SEPARATOR . $filename;
+    move_uploaded_file($_FILES["logo"]["tmp_name"], $absolutePath);
+
+    $publicUrl = '/Flight-Booking/backend/uploads/companies/' . $filename;
+
+    $stmt = $db->prepare("
+        INSERT INTO files (user_id, url, type)
+        VALUES (?, ?, 'logo')
+    ");
+    $stmt->execute([$companyId, $publicUrl]);
+
+    $logoId = $db->lastInsertId();
+
+    $stmt = $db->prepare("
+        UPDATE companies
+        SET logo_file_id = ?
+        WHERE user_id = ?
+    ");
+    $stmt->execute([$logoId, $companyId]);
+}
+
+
 
     $db->commit();
     

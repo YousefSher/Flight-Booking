@@ -22,11 +22,10 @@ function search(string $from = '', string $to = '', string $date = ''): array {
     try {
         $database = new Database();
         $db = $database->connect();
-
        $query = "
             SELECT
                 f.id AS flight_id, f.flight_code, f.fee_per_passenger, f.max_passengers, c.username AS company_name,`file`.url AS company_logo,
-                MIN(fs.start_datetime) AS departure_time, MAX(fs.end_datetime) AS arrival_time, COUNT(fs.id) AS stops,f.is_completed as is_complete
+                MIN(fs.start_datetime) AS departure_time, MAX(fs.end_datetime) AS arrival_time, COUNT(fs.id) - 1 AS stops,f.is_completed as is_complete
             FROM flights f
             INNER JOIN flight_segments fs ON fs.flight_id = f.id
             INNER JOIN companies c ON c.user_id = f.company_id
@@ -34,14 +33,9 @@ function search(string $from = '', string $to = '', string $date = ''): array {
             WHERE f.is_completed = 0
             AND (:from = '' OR fs.city_from LIKE(:from))
             AND (:to = '' OR fs.city_to LIKE(:to))
-            AND (:date = '' OR DATE(fs.start_datetime) = :date)
+            AND (:date = '' OR DATE(fs.start_datetime) > :date)
             GROUP BY 
-                f.id,
-                f.flight_code,
-                f.fee_per_passenger,
-                f.max_passengers,
-                c.username,
-                `file`.url
+                f.id
             ORDER BY departure_time ASC
         ";
 
@@ -99,7 +93,7 @@ function displaySegments(int $flight_id): string {
 function displaySegment(array $segment): string {
     $startTime = date('H:i', strtotime($segment['start_datetime']));
     $endTime = date('H:i', strtotime($segment['end_datetime']));
-    $fromCode = strtoupper($segment['city_from']); // or you can map full city names to airport codes
+    $fromCode = strtoupper($segment['city_from']);
     $toCode = strtoupper($segment['city_to']);
 
     return '
@@ -142,15 +136,15 @@ function displayCard(array $flight): string {
             <span class="tag '.htmlspecialchars((int)$flight['is_complete'] === 0? "not-complete" : "complete").'">'.htmlspecialchars((int)$flight['is_complete'] === 0? "Not Complete" : "Complete").'</span>
             <div class="price">US$ '.htmlspecialchars($flight['fee_per_passenger']).'</div>
             <div class="refundable">Refundable</div>
-            <button class="select-btn">
-                Select Flight 
-                <svg width="16" height="16" fill="white" viewBox="0 0 16 16"><path d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/></svg>
-            </button>
+            <a href="flight_info.php?id='.$flight['flight_id'].'">
+                <button class="select-btn">
+                    Select Flight 
+                </button>
+            </a>
         </div>
     </div>
     ';
 }
-
 function displayCards(string $from, string $to, string $date): string {
     $flights = search($from, $to, $date);
     $html = '';

@@ -26,7 +26,6 @@ try {
                       SELECT MAX(sequence_number) FROM flight_segments WHERE flight_id = f.id
                   )
                   LEFT JOIN bookings b ON f.id = b.flight_id
-                  WHERE f.is_completed = FALSE
                   GROUP BY f.id
                   ORDER BY f.created_at DESC
                   LIMIT 6";

@@ -84,7 +84,7 @@ if (!isset($_SESSION['user_id'])) {
 
         <div class="chat-area" id="chat-window">
             <div class="chat-header">
-                
+                <span id="active-contact-name">Select a contact</span>
             </div>
             
             <div class="messages-display" id="messages-display">

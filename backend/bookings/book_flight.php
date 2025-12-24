@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['flight_id'])) {
         
         $db->beginTransaction();
 
-        // 1. Fetch Flight Details and Account Balance with a lock
-        $query = "SELECT f.fee_per_passenger, f.max_passengers, a.balance,
+        // 1. Fetch Flight Details including company_id and Account Balance with a lock
+        $query = "SELECT f.fee_per_passenger, f.max_passengers, f.company_id, a.balance, a.id as account_id,
                     (SELECT COUNT(*) FROM bookings WHERE flight_id = f.id) as current_bookings
                   FROM flights f
                   JOIN accounts a ON a.user_id = :p_id
@@ -50,12 +50,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['flight_id'])) {
 
         if ($payment_method === 'balance') {
             if ($data['balance'] < $data['fee_per_passenger']) {
-                throw new Exception("Insufficient account balance. Current: $" . $data['balance']);
+                throw new Exception("Insufficient account balance. Current: $" . number_format($data['balance'], 2));
             }
             
-            // Deduct the flight fee
-            $updateAccount = $db->prepare("UPDATE accounts SET balance = balance - ? WHERE user_id = ?");
-            $updateAccount->execute([$data['fee_per_passenger'], $passenger_id]);
+            // Deduct from passenger account
+            $updatePassengerAccount = $db->prepare("UPDATE accounts SET balance = balance - ? WHERE user_id = ?");
+            $updatePassengerAccount->execute([$data['fee_per_passenger'], $passenger_id]);
+            
+            // Record passenger transaction (negative for deduction)
+            $passengerTransaction = $db->prepare("INSERT INTO account_transactions (account_id, amount) VALUES (?, ?)");
+            $passengerTransaction->execute([$data['account_id'], -$data['fee_per_passenger']]);
+            
+            // Get or create company account
+            $companyAccountQuery = $db->prepare("SELECT id, balance FROM accounts WHERE user_id = ?");
+            $companyAccountQuery->execute([$data['company_id']]);
+            $companyAccount = $companyAccountQuery->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$companyAccount) {
+                // Create company account if it doesn't exist
+                $createCompanyAccount = $db->prepare("INSERT INTO accounts (user_id, balance) VALUES (?, ?)");
+                $createCompanyAccount->execute([$data['company_id'], $data['fee_per_passenger']]);
+                $companyAccountId = $db->lastInsertId();
+            } else {
+                // Add to company account
+                $updateCompanyAccount = $db->prepare("UPDATE accounts SET balance = balance + ? WHERE id = ?");
+                $updateCompanyAccount->execute([$data['fee_per_passenger'], $companyAccount['id']]);
+                $companyAccountId = $companyAccount['id'];
+            }
+            
+            // Record company transaction (positive for credit)
+            $companyTransaction = $db->prepare("INSERT INTO account_transactions (account_id, amount) VALUES (?, ?)");
+            $companyTransaction->execute([$companyAccountId, $data['fee_per_passenger']]);
             
             // Use 'registered' for paid bookings per your ENUM
             $status = 'registered'; 
@@ -80,3 +105,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['flight_id'])) {
         exit;
     }
 }
+?>

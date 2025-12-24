@@ -2,8 +2,7 @@
 require_once __DIR__ . '/../backend/middleware/auth_check.php';
 checkCompanyAuth();
 
-session_start();
-
+if(session_id() == ''){ session_start();}
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['user_type']) || $_SESSION['user_type'] !== 'company') {
     header("Location: login.php");
     exit;

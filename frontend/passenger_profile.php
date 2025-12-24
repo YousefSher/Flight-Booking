@@ -1,8 +1,6 @@
 <?php
-// frontend/passenger_profile.php
 session_start();
 
-// Check authentication
 if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
     header("Location: login.php");
     exit();

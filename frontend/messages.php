@@ -62,7 +62,7 @@ if (!isset($_SESSION['user_id'])) {
         <div class="nav-links">
             <ul>
                 <li><a href="company_home.php">Dashboard</a></li>
-                <li><a href="backend/auth/logout.php">Logout</a></li>
+                <li><a href="../backend/auth/logout.php">Logout</a></li>
             </ul>
         </div>
     </div>

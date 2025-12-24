@@ -25,7 +25,7 @@ function search(string $from = '', string $to = '', string $date = ''): array {
        $query = "
             SELECT
                 f.id AS flight_id, f.flight_code, f.fee_per_passenger, f.max_passengers, c.username AS company_name,`file`.url AS company_logo,
-                MIN(fs.start_datetime) AS departure_time, MAX(fs.end_datetime) AS arrival_time, COUNT(fs.id) - 1 AS stops,f.is_completed as is_complete
+                MIN(fs.start_datetime) AS departure_time, MAX(fs.end_datetime) AS arrival_time, COUNT(fs.id) AS stops,f.is_completed as is_complete
             FROM flights f
             INNER JOIN flight_segments fs ON fs.flight_id = f.id
             INNER JOIN companies c ON c.user_id = f.company_id

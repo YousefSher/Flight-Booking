@@ -242,7 +242,6 @@ checkCompanyAuth();
 $(document).ready(function() {
     let profileData = null;
 
-    // Load profile data
     function loadProfile() {
         $.ajax({
             url: '../backend/profile/company.php',

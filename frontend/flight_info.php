@@ -67,11 +67,9 @@
             $flight = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($flight) {
-                // Check if logged-in company owns this flight
                 if ($isCompany && $_SESSION['user_id'] == $flight['company_id']) {
                     $isOwner = true;
                     
-                    // Get all bookings for this flight
                     $bookings_query = "SELECT b.id, b.status, b.booked_at, 
                                     u.name as passenger_name, u.email as passenger_email, 
                                     u.telephone as passenger_phone
@@ -1036,7 +1034,6 @@
                     </div>
                 </div>
 
-                <!-- Booking/Company Actions Section -->
                 <div class="booking-section">
                     <?php if ($isOwner): ?>
                         <h3>Flight Management</h3>
@@ -1145,17 +1142,14 @@
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <script>
             function showTab(tab) {
-                // Hide all lists
+
                 document.querySelectorAll('.bookings-list').forEach(list => {
                     list.classList.remove('active');
                 });
-                
-                // Deactivate all tabs
+
                 document.querySelectorAll('.tab-btn').forEach(btn => {
                     btn.classList.remove('active');
                 });
-                
-                // Show selected list and activate button
                 if (tab === 'pending') {
                     document.getElementById('pending-list').classList.add('active');
                     event.target.classList.add('active');

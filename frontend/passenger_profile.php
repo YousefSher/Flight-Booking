@@ -132,7 +132,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
     </div>
 
     <div class="content-grid">
-        <!-- Left Column: Profile Info -->
         <div>
             <div class="content-card">
                 <div class="profile-photo-section">
@@ -169,8 +168,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
                 </div>
             </div>
         </div>
-
-        <!-- Right Column: Bookings -->
         <div>
             <div class="content-card">
                 <div class="card-header">
@@ -198,7 +195,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
     </div>
 </div>
 
-<!-- Edit Profile Modal -->
 <div id="editModal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
@@ -236,7 +232,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['user_type'] !== 'passenger') {
     </div>
 </div>
 
-<!-- Add Balance Modal -->
 <div id="balanceModal" class="modal">
     <div class="modal-content">
         <div class="modal-header">

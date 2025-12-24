@@ -72,7 +72,6 @@ checkCompanyAuth();
 
         .no-flights { text-align: center; padding: 40px; color: #64748b; }
 
-        /* Edit Mode Styles */
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
         .form-group input[type="text"],
@@ -124,7 +123,6 @@ checkCompanyAuth();
         </div>
 
         <div class="card-body">
-            <!-- View Mode -->
             <div id="view-mode">
                 <div class="profile-section">
                     <div class="profile-image-section">
@@ -175,7 +173,6 @@ checkCompanyAuth();
                 </div>
             </div>
 
-            <!-- Edit Mode -->
             <div id="edit-mode" class="hidden">
                 <form id="profile-form" enctype="multipart/form-data">
                     <div class="profile-section">

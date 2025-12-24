@@ -1,44 +1,13 @@
 <?php
-require_once "../backend/config/db.php";
 require_once "../backend/flights/search_flights.php";
 ?>
 <?php
-session_start();
+if(session_id() == ''){ session_start();}
 
 $featured_flights = [];
 $isLoggedIn = isset($_SESSION['user_id']);
 $userName = $isLoggedIn ? $_SESSION['name'] : '';
 $userType = $isLoggedIn ? $_SESSION['user_type'] : '';
-$db_error = false;
-
-try {
-    require_once __DIR__ . '/../backend/config/db.php';
-    $database = new Database();
-    $db = $database->connect();
-
-    if ($db) {
-        $query = "SELECT f.*, u.name as company_name, 
-                  fs_first.city_from as origin, fs_last.city_to as destination,
-                  fs_first.start_datetime as departure_time, fs_last.end_datetime as arrival_time,
-                  COUNT(DISTINCT b.id) as booked_seats
-                  FROM flights f
-                  JOIN users u ON f.company_id = u.id
-                  LEFT JOIN flight_segments fs_first ON f.id = fs_first.flight_id AND fs_first.sequence_number = 1
-                  LEFT JOIN flight_segments fs_last ON f.id = fs_last.flight_id AND fs_last.sequence_number = (
-                      SELECT MAX(sequence_number) FROM flight_segments WHERE flight_id = f.id
-                  )
-                  LEFT JOIN bookings b ON f.id = b.flight_id
-                  WHERE f.is_completed = FALSE
-                  GROUP BY f.id
-                  ORDER BY f.created_at DESC
-                  LIMIT 6";
-        $stmt = $db->prepare($query);
-        $stmt->execute();
-        $featured_flights = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-} catch (Exception $e) {
-    $db_error = true;
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -60,7 +29,6 @@ try {
             background: #f5f7fa;
         }
 
-        /* Header */
         .header {
             background: #006ce4;
             color: white;
@@ -166,7 +134,6 @@ try {
             opacity: 0.95;
         }
 
-        /* Search Box */
         .search-box {
             background: white;
             padding: 30px;
@@ -229,7 +196,6 @@ try {
             box-shadow: 0 5px 15px rgba(0, 108, 228, 0.4);
         }
 
-        /* Container */
         .container {
             max-width: 1200px;
             margin: 0 auto;
@@ -355,13 +321,11 @@ try {
         .seats {
             color: #4caf50;
         }
-
         .flight-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-
         .btn-view {
             background: #006ce4;
             color: white;
@@ -375,8 +339,6 @@ try {
         .btn-view:hover {
             transform: translateX(5px);
         }
-
-        /* Features Section */
         .features {
             background: white;
             padding: 60px 20px;
@@ -403,11 +365,9 @@ try {
             color: #333;
             margin-bottom: 10px;
         }
-
         .feature-item p {
             color: #666;
         }
-
         .footer {
             background: #2c3e50;
             color: white;
@@ -415,24 +375,19 @@ try {
             padding: 30px 20px;
             margin-top: 60px;
         }
-
         .footer p {
             opacity: 0.8;
         }
-
         @media (max-width: 768px) {
             .hero h1 {
                 font-size: 2rem;
             }
-
             .search-form {
                 grid-template-columns: 1fr;
             }
-
             .flights-grid {
                 grid-template-columns: 1fr;
             }
-
             .nav-links {
                 flex-direction: column;
                 gap: 10px;

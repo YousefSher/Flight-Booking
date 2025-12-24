@@ -54,8 +54,6 @@ try {
             color: #333;
             background: #f5f7fa;
         }
-
-        /* Header */
         .header {
             background: #006ce4;
             color: white;
